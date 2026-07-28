@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash",
+      "WebSearch",
+      "WebFetch",
+      "mcp__4b7b0a51-985c-4f0e-825a-c1aa500423e1__outlook_email_search",
+      "mcp__4b7b0a51-985c-4f0e-825a-c1aa500423e1__read_resource",
+      "mcp__4b7b0a51-985c-4f0e-825a-c1aa500423e1__sharepoint_folder_search",
+      "mcp__4b7b0a51-985c-4f0e-825a-c1aa500423e1__sharepoint_search",
+      "mcp__4b7b0a51-985c-4f0e-825a-c1aa500423e1__outlook_calendar_search",
+      "mcp__6b3998df-38ad-49bf-97de-a7aeeca9a3cb__search_literature",
+      "mcp__6b3998df-38ad-49bf-97de-a7aeeca9a3cb__search_grants",
+      "mcp__claude-in-chrome__navigate",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__ba9c00ea-c12e-4107-b9ef-0d28b60c0d87__search",
+      "mcp__ba9c00ea-c12e-4107-b9ef-0d28b60c0d87__get_board_info",
+      "mcp__ba9c00ea-c12e-4107-b9ef-0d28b60c0d87__get_board_items_page",
+      "mcp__ba9c00ea-c12e-4107-b9ef-0d28b60c0d87__create_item",
+      "mcp__ba9c00ea-c12e-4107-b9ef-0d28b60c0d87__create_update"
+    ]
+  }
+}
