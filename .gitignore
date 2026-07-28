@@ -1,0 +1,4 @@
+
+# Claude Code runtime/state files (keep only settings.local.json tracked)
+.claude/*
+!.claude/settings.local.json
