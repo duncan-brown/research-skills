@@ -1,6 +1,6 @@
 ---
 name: oor-dashboards
-description: Analyze Syracuse University Office of Research data from three DataInsights dashboards (Sponsored Proposals, Award Details, Detailed Sponsored Expenditures). Handles Tableau Excel exports with merged cells requiring forward-fill. Covers proposal tracking, award amounts with supplements, expenditure analysis by fiscal year, PI/department/sponsor queries, direct vs indirect cost analysis, burn rate calculations, and cross-referencing with faculty and Chart of Accounts data. Does NOT include General Ledger (GL) transaction parsing. ALWAYS use this skill when the user mentions Office of Research data, sponsored research analysis, proposal tracking, award analysis, research expenditures, DataInsights dashboards, or provides Excel files with names like Proposal_Details, Award_Details, or Expenditure_Details.
+description: Analyze Syracuse University Office of Research data from four DataInsights dashboards (Sponsored Proposals, Award Details, Detailed Sponsored Expenditures, Investigator Activity). Handles Tableau Excel exports with merged cells requiring forward-fill. Covers proposal tracking, award amounts with supplements, expenditure analysis by fiscal year, PI/department/sponsor queries, direct vs indirect cost analysis, burn rate calculations, and cross-referencing with faculty and Chart of Accounts data. Investigator Activity adds Co-PI and senior personnel rosters, sponsor program matching, and program success rates. Does NOT include General Ledger (GL) parsing. ALWAYS use when the user mentions Office of Research data, sponsored research analysis, proposal tracking, award analysis, research expenditures, DataInsights dashboards, Co-PIs or senior personnel, who else applied to or won a program, or provides Excel files named like Proposal_Details, Award_Details, Expenditure_Details, or Investigator_Activity.
 ---
 
 # Research Dashboards Analysis
@@ -9,11 +9,12 @@ description: Analyze Syracuse University Office of Research data from three Data
 
 | Field | Value |
 |-------|-------|
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Created** | February 16, 2026 |
-| **Last Updated** | April 10, 2026 |
+| **Last Updated** | December 11, 2026 |
 
 ### Version History
+- **1.2** (Dec 11, 2026): Added Investigator Activity as a fourth dataset: `scripts/load_investigator_activity.py` (schema-detecting loader for the legacy, PeopleSoft interim, and current exports, emitting canonical column names) and `scripts/program_search.py` (multi-signal sponsor program matching with curated families). Added `references/investigator_activity_structure.md`. This is the only dataset in the skill carrying Sponsor Program and non-PI investigators.
 - **1.1** (Apr 10, 2026): Added Apache License 2.0. Added GitHub repository update workflow documentation. Enhanced description with explicit trigger phrases for reliable skill activation. Removed invalid metadata field from YAML frontmatter.
 - **1.0** (Feb 16, 2026): Initial release. Consolidated sponsored-proposals (v1.4) and detailed-expenditures (v1.0) into a single self-contained skill covering three DataInsights dashboards: Sponsored Proposals, Award Details (Anticipated & Supplement Amounts), and Detailed Sponsored Expenditures. Excludes General Ledger parsing.
 
@@ -85,7 +86,7 @@ This skill is licensed under the Apache License, Version 2.0. See the `LICENSE` 
 
 **CRITICAL**: Read this entire skill file before proceeding with any analysis.
 
-This skill analyzes Syracuse University Office of Research data exported from three DataInsights dashboards. It consolidates the former `sponsored-proposals` (v1.4) and `detailed-expenditures` (v1.0) skills into a single self-contained package.
+This skill analyzes Syracuse University Office of Research data exported from four DataInsights dashboards. It consolidates the former `sponsored-proposals` (v1.4) and `detailed-expenditures` (v1.0) skills into a single self-contained package.
 
 ## Data Sources
 
@@ -94,6 +95,7 @@ This skill analyzes Syracuse University Office of Research data exported from th
 | Sponsored Proposals | [Details](https://datainsights.syr.edu/#/site/data/views/SponsoredProposalsatSyracuseUniversity/Details) | `YYYYMMDD_Proposal_Details.xlsx` | All proposals: Pending, Not Funded, Funded |
 | Anticipated & Supplement Amounts | [Details](https://datainsights.syr.edu/#/site/data/views/OfficeofResearchAnticipatedandSupplementAmounts/Details) | `YYYYMMDD_Award_Details.xlsx` | Funded awards only with supplement tracking |
 | Detailed Sponsored Expenditures | [Details](https://datainsights.syr.edu/#/site/data/views/OfficeofResearchDetailedExpenditures/Details) | `YYYYMMDD_Expenditure_Details_FYXX.xlsx` | Expenditures by fiscal year |
+| Investigator Activity | OoR / DataInsights export | `YYYYMMDD_Investigator_Activity.xlsx` | One row per investigator per proposal; Co-PIs, senior personnel, Sponsor Program |
 
 **Note**: This skill does NOT include General Ledger (GL) parsing. GL analysis requires the separate `sponsored-transactions` skill and users may not have GL access.
 
@@ -157,6 +159,36 @@ active_base = df_awards[
     (df_awards['Award Status'] == 'Active')
 ]
 ```
+
+### Loading Investigator Activity Data
+
+```python
+from scripts.load_investigator_activity import load, proposals, success_rate
+from scripts.program_search import search, add_flags, baseline_table
+
+df = load()                      # newest export, schema detected automatically
+p  = proposals(df)               # one row per proposal, dollars safe to sum
+print(df.attrs['schema'], df.attrs['source_file'])
+
+hits = search(p, 'CAREER')       # family alias, solicitation number, or free text
+print(hits[['fiscal_year', 'pi_name', 'title', 'match_basis']])
+```
+
+**This is the only dataset here that carries Sponsor Program and non-PI
+investigators.** Use it for Co-PI and senior personnel rosters, for "who else at
+SU applied to or won this program", and for program-level success rates.
+
+**Three exports with incompatible schemas sit in `/mnt/project` at once.** `load()`
+picks the newest, detects which schema it is, and emits canonical column names.
+Never `pd.read_excel` these files directly, and never hardcode a filename: the
+frozen `20250413_Investigator_Activity.xlsx` stops at 2025-04-13 and omits roughly
+20 months of activity.
+
+**Never match a program on Sponsor Program alone.** It is free text, sometimes
+naming the wrong program. On NSF CAREER the program field alone finds 3 funded
+awards; all signals together find 38. `search()` matches program text,
+solicitation number, and title convention together and returns `match_basis`
+naming which fired. See `references/investigator_activity_structure.md`.
 
 ### Loading Expenditure Data
 
@@ -505,6 +537,8 @@ report = create_summary_report(df_exp, "expenditure_summary.txt")
 
 ## Detailed References
 
+- `references/investigator_activity_structure.md` - Investigator Activity: three schemas, scoped forward fill, status and role mapping, Sponsor Program matching, family baselines
+
 - **references/proposal_data_structure.md** -- Proposal Details: Complete column-by-column documentation
 - **references/award_details_structure.md** -- Award Details: Complete column documentation, supplements
 - **references/expenditure_data_structure.md** -- Expenditure Details: Complete column documentation
@@ -516,6 +550,9 @@ report = create_summary_report(df_exp, "expenditure_summary.txt")
 ---
 
 ## Scripts Reference
+
+- `scripts/load_investigator_activity.py` - `load()`, `proposals()`, `investigators()`, `outcome()`, `normalize_role()`, `success_rate()`, `latest_file()`
+- `scripts/program_search.py` - `search()`, `add_flags()`, `match_family()`, `is_supplement()`, `baseline_table()`, `FAMILIES`
 
 | Script | Purpose |
 |--------|---------|
